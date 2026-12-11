@@ -7,6 +7,16 @@ import { Button } from "@/components/ui/button";
 
 const ease = [0.21, 0.47, 0.32, 0.98] as const;
 
+// Everything here animates `transform` (never motion's `x`/`y`/`scale`
+// shorthands): motion hands transform, opacity and filter to the browser
+// (WAAPI / native scroll timelines) so they run on the compositor, whereas the
+// shorthands are stepped in JS every frame and stutter whenever the main
+// thread is busy — hydration, lazy chunks, scroll handlers.
+const rise = (from: string) => ({
+  initial: { opacity: 0, transform: `translateY(${from})` },
+  animate: { opacity: 1, transform: "translateY(0px)" },
+});
+
 function HeroLine({
   children,
   index,
@@ -18,8 +28,8 @@ function HeroLine({
     <span className="block overflow-hidden pb-[0.08em] -mb-[0.08em]">
       <motion.span
         className="block"
-        initial={{ y: "110%" }}
-        animate={{ y: 0 }}
+        initial={{ transform: "translateY(110%)" }}
+        animate={{ transform: "translateY(0%)" }}
         transition={{ duration: 0.9, delay: 0.15 + index * 0.15, ease }}
       >
         {children}
@@ -35,10 +45,24 @@ export function Hero() {
     target: sectionRef,
     offset: ["start start", "end start"],
   });
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  // transform strings (not numeric y) so motion can bind these to a native
+  // ViewTimeline and keep the parallax on the compositor, locked to scrolling
+  const contentTransform = useTransform(
+    scrollYProgress,
+    [0, 1],
+    ["translateY(0px)", "translateY(160px)"]
+  );
   const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const cardY = useTransform(scrollYProgress, [0, 1], [0, -140]);
-  const glowY = useTransform(scrollYProgress, [0, 1], [0, 220]);
+  const cardTransform = useTransform(
+    scrollYProgress,
+    [0, 1],
+    ["translateY(0px)", "translateY(-140px)"]
+  );
+  const glowTransform = useTransform(
+    scrollYProgress,
+    [0, 1],
+    ["translateY(0px)", "translateY(220px)"]
+  );
   const indicatorOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
 
   // once the per-character entrance has played, swap to plain text so no
@@ -59,7 +83,7 @@ export function Hero() {
       {/* soft glow — drifts down slowly as you scroll for depth */}
       <motion.div
         aria-hidden
-        style={{ y: glowY }}
+        style={{ transform: glowTransform }}
         className="pointer-events-none absolute -right-40 -top-40 size-[36rem] rounded-full bg-baby-deep/50 blur-3xl"
       />
       <div
@@ -68,7 +92,7 @@ export function Hero() {
       />
 
       <motion.div
-        style={{ y: contentY, opacity: contentOpacity }}
+        style={{ transform: contentTransform, opacity: contentOpacity }}
         className="relative mx-auto w-full max-w-6xl px-6 pb-24 pt-32 lg:px-8"
       >
         {/* vertical side label — anchored to the container edge, vertically
@@ -90,12 +114,20 @@ export function Hero() {
                   initial={
                     labelSettled
                       ? false
-                      : { opacity: 0, y: 40, scale: 1.6, filter: "blur(12px)" }
+                      : {
+                          opacity: 0,
+                          transform: "translateY(40px) scale(1.6)",
+                          filter: "blur(12px)",
+                        }
                   }
                   animate={
                     labelSettled
                       ? undefined
-                      : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+                      : {
+                          opacity: 1,
+                          transform: "translateY(0px) scale(1)",
+                          filter: "blur(0px)",
+                        }
                   }
                   transition={{
                     duration: 0.4,
@@ -111,8 +143,8 @@ export function Hero() {
               <span className="h-24 w-px bg-ink/40" />
             ) : (
               <motion.span
-                initial={{ scaleY: 0 }}
-                animate={{ scaleY: 1 }}
+                initial={{ transform: "scaleY(0)" }}
+                animate={{ transform: "scaleY(1)" }}
                 transition={{ duration: 0.6, delay: 2.4, ease: "easeOut" }}
                 className="h-24 w-px origin-top bg-ink/40"
               />
@@ -121,8 +153,7 @@ export function Hero() {
         </div>
 
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...rise("16px")}
           transition={{ duration: 0.6, delay: 0.1, ease }}
           className="mb-8 font-mono text-xs font-semibold uppercase tracking-[0.25em] text-ink/70"
         >
@@ -158,8 +189,7 @@ export function Hero() {
 
         <div className="mt-10 flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
           <motion.p
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            {...rise("24px")}
             transition={{ duration: 0.7, delay: 0.75, ease }}
             className="max-w-xl text-lg leading-relaxed text-ink/80 sm:text-xl"
           >
@@ -169,8 +199,7 @@ export function Hero() {
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            {...rise("24px")}
             transition={{ duration: 0.7, delay: 0.9, ease }}
             className="flex flex-wrap items-center gap-4"
           >
@@ -198,12 +227,11 @@ export function Hero() {
 
       {/* floating note card — rises faster than the page for parallax depth */}
       <motion.div
-        style={{ y: cardY }}
+        style={{ transform: cardTransform }}
         className="absolute bottom-0 left-6 hidden max-w-xs lg:left-8 xl:block"
       >
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
+          {...rise("40px")}
           transition={{ duration: 0.8, delay: 1.2, ease }}
           className="bg-white p-8"
         >
@@ -228,13 +256,11 @@ export function Hero() {
           className="block"
           aria-label="Scroll down"
         >
-          <motion.span
-            animate={{ y: [0, 8, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            className="flex size-11 items-center justify-center rounded-full border border-ink/25 text-ink"
-          >
+          {/* CSS loop, not a JS `repeat: Infinity` — that kept a main-thread
+              frame running every vsync for the life of the page */}
+          <span className="flex size-11 animate-nudge-down items-center justify-center rounded-full border border-ink/25 text-ink">
             <ArrowDown className="size-4" />
-          </motion.span>
+          </span>
         </motion.a>
       </motion.div>
     </section>

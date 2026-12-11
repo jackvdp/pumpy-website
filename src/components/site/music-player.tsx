@@ -128,12 +128,24 @@ export function MusicPlayer() {
       <AnimatePresence>
         {showControls && (
           <motion.div
-            initial={{ opacity: 0, x: 16, filter: "blur(4px)" }}
-            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, x: 16, filter: "blur(4px)" }}
+            initial={{
+              opacity: 0,
+              transform: "translateX(16px)",
+              filter: "blur(4px)",
+            }}
+            animate={{
+              opacity: 1,
+              transform: "translateX(0px)",
+              filter: "blur(0px)",
+            }}
+            exit={{
+              opacity: 0,
+              transform: "translateX(16px)",
+              filter: "blur(4px)",
+            }}
             transition={{ duration: 0.3, ease: "easeOut" }}
-            className={`relative z-10 flex items-center gap-3 rounded-xl bg-nero/90 py-3 pl-5 pr-3.5 shadow-lg backdrop-blur-md transition-[margin] duration-1000 ${
-              audible ? "mr-14" : "mr-0"
+            className={`relative z-10 flex items-center gap-3 rounded-xl bg-nero/90 py-3 pl-5 pr-3.5 shadow-lg backdrop-blur-md transition-[translate] duration-1000 ${
+              audible ? "-translate-x-14" : "translate-x-0"
             }`}
           >
             <div className="max-w-52 min-w-0">
@@ -166,21 +178,24 @@ export function MusicPlayer() {
 
       {/* artwork + vinyl */}
       <motion.button
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, transform: "translateY(24px)" }}
+        animate={{ opacity: 1, transform: "translateY(0px)" }}
         transition={{ duration: 0.6, delay: 1.8, ease: [0.21, 0.47, 0.32, 0.98] }}
         onClick={togglePlay}
         aria-label={playing ? "Pause music" : "Play music"}
         className="group relative size-28 cursor-pointer"
       >
+        {/* the vinyl sits fully behind the artwork until audio plays, so it
+            only spins while visible; it slides out with `translate` (composited)
+            rather than `left`, which re-ran layout on every frame */}
         <Image
           src="/images/vinyl.webp"
           alt=""
           width={104}
           height={104}
           draggable={false}
-          className={`absolute top-1 z-0 size-26 animate-[spin_4s_linear_infinite] transition-[left] duration-1000 ${
-            audible ? "-left-1/2" : "left-1"
+          className={`absolute left-1 top-1 z-0 size-26 animate-[spin_4s_linear_infinite] transition-[translate] duration-1000 ${
+            audible ? "-translate-x-15" : "[animation-play-state:paused]"
           }`}
         />
         {/* eslint-disable-next-line @next/next/no-img-element -- remote SoundCloud artwork, unoptimized on purpose */}

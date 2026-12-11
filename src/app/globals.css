@@ -216,3 +216,19 @@
 @utility animate-float-slow {
   animation: float-slow 6s ease-in-out infinite;
 }
+
+/* looping hint motion lives in CSS rather than JS: a transform keyframe
+   animation runs on the compositor and never wakes the main thread */
+@keyframes nudge-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+@utility animate-nudge-down {
+  animation: nudge-down 1.8s ease-in-out infinite;
+}

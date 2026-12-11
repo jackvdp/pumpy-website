@@ -1,11 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useMotionValueEvent, useScroll } from "motion/react";
+import {
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+} from "motion/react";
 
 export function ScrollIndicator() {
   const { scrollY, scrollYProgress } = useScroll();
   const [visible, setVisible] = useState(false);
+  // a transform string lets motion drive the bar from a native ScrollTimeline
+  // on the compositor instead of restyling it from JS on every scroll frame
+  const progressTransform = useTransform(
+    scrollYProgress,
+    [0, 1],
+    ["scaleY(0)", "scaleY(1)"]
+  );
 
   useMotionValueEvent(scrollY, "change", (y) => setVisible(y > 300));
 
@@ -30,7 +42,7 @@ export function ScrollIndicator() {
         <span className="relative block h-16 w-0.5 bg-white/25">
           <motion.span
             className="absolute inset-0 origin-top bg-white"
-            style={{ scaleY: scrollYProgress }}
+            style={{ transform: progressTransform }}
           />
         </span>
       </button>

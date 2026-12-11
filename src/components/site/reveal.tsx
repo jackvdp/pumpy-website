@@ -3,11 +3,15 @@
 import { motion, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 
+// `transform` rather than motion's `y` shorthand: with transform, opacity and
+// filter all handed to WAAPI the reveal runs entirely on the compositor, so it
+// stays smooth while the page is being scrolled (the shorthand is stepped in
+// JS each frame, competing with scroll work on the main thread)
 const revealVariants: Variants = {
-  hidden: { opacity: 0, y: 32, filter: "blur(8px)" },
+  hidden: { opacity: 0, transform: "translateY(32px)", filter: "blur(8px)" },
   visible: (delay: number = 0) => ({
     opacity: 1,
-    y: 0,
+    transform: "translateY(0px)",
     filter: "blur(0px)",
     transition: { duration: 0.7, delay, ease: [0.21, 0.47, 0.32, 0.98] },
   }),
@@ -65,10 +69,14 @@ export function WordReveal({
           aria-hidden
           className="inline-block whitespace-pre"
           variants={{
-            hidden: { opacity: 0, y: 24, filter: "blur(10px)" },
+            hidden: {
+              opacity: 0,
+              transform: "translateY(24px)",
+              filter: "blur(10px)",
+            },
             visible: {
               opacity: 1,
-              y: 0,
+              transform: "translateY(0px)",
               filter: "blur(0px)",
               transition: { duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] },
             },
